@@ -156,24 +156,73 @@ def logout_view(request):
     return redirect('login')
 
 
-# Forgot Password View
+# # Forgot Password View
+# def forgot_password_view(request):
+#     if request.method == "POST":
+#         email = request.POST['email']
+#         try:
+#             user = User.objects.get(email=email)
+#             reset_link = "https://example.com/reset"  # Placeholder for now
+#             send_mail(
+#                 "Password Reset Request",
+#                 f"Hi {user.username},\n\nClick the link below to reset your password:\n{reset_link}\n\nIf you didn’t request this, ignore this email.",
+#                 settings.DEFAULT_FROM_EMAIL,
+#                 [email],
+#                 fail_silently=False,
+#             )
+#             messages.success(request, "Password reset instructions have been sent to your email.")
+#         except User.DoesNotExist:
+#             messages.error(request, "Email not found!")
+#     return render(request, 'mechanics/forgot_password.html')
+
+from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.models import User
+from django.utils.http import urlsafe_base64_encode
+from django.utils.encoding import force_bytes
+from django.core.mail import send_mail
+from django.conf import settings
+from django.contrib import messages
+from django.shortcuts import render, redirect
+from django.urls import reverse
+
 def forgot_password_view(request):
     if request.method == "POST":
         email = request.POST['email']
         try:
             user = User.objects.get(email=email)
-            reset_link = "https://example.com/reset"  # Placeholder for now
+
+            # Generate unique token and uid
+            token = default_token_generator.make_token(user)
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+
+            # Build the reset link dynamically
+            reset_link = request.build_absolute_uri(
+                reverse('reset_password_confirm', kwargs={'uidb64': uid, 'token': token})
+            )
+
+            # Send the real email
             send_mail(
-                "Password Reset Request",
-                f"Hi {user.username},\n\nClick the link below to reset your password:\n{reset_link}\n\nIf you didn’t request this, ignore this email.",
-                settings.DEFAULT_FROM_EMAIL,
-                [email],
+                subject="Password Reset Request",
+                message=(
+                    f"Hi {user.username},\n\n"
+                    f"Click the link below to reset your password:\n{reset_link}\n\n"
+                    f"If you didn’t request this, ignore this email."
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[email],
                 fail_silently=False,
             )
+
             messages.success(request, "Password reset instructions have been sent to your email.")
+            return redirect('forgot_password')
+
         except User.DoesNotExist:
             messages.error(request, "Email not found!")
+
     return render(request, 'mechanics/forgot_password.html')
+
+
+
 
 from django.contrib.auth import logout
 
