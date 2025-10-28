@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Nearby Mechanics</title>
+</head>
+<body>
+    <h1>Nearest Mechanics</h1>
+
+    {% if results %}
+        <ul>
+            {% for r in results %}
+                <li>
+                    <b>{{ r.name }}</b> — {{ r.specialization }} 
+                    ({{ r.distance }} km away) <br>
+                    📞 {{ r.phone }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>No mechanics found matching your criteria.</p>
+    {% endif %}
+    <a href="{% url 'home' %}">🔙 Search Again</a>
+</body>
+</html>
